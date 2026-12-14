@@ -8,7 +8,9 @@ COPY lib ./lib
 COPY config ./config
 COPY event-api ./event-api
 
-RUN mkdir -p /app/data
+COPY scripts ./scripts
+
+RUN npm install --omit=dev && mkdir -p /app/data
 
 ENV EZVIZ_API_BASE=https://isgpopen.ezvizlife.com/api/lapp
 ENV DATA_DIR=/app/data

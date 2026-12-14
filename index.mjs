@@ -11,6 +11,7 @@ import { ezvizCloudConfigured } from "./lib/ezviz-cloud.mjs";
 import { handleFaceEvent } from "./lib/handle-event.mjs";
 import { startTelegramBot } from "./lib/telegram-bot.mjs";
 import { startCloudWatch } from "./lib/cloud-watch.mjs";
+import { handleWatchRequest, watchSummary } from "./lib/watch-routes.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const envPath = path.join(__dirname, ".env");
@@ -47,27 +48,39 @@ function readBody(req) {
   });
 }
 
+function requestUrl(req) {
+  const host = req.headers.host || `localhost:${PORT}`;
+  return new URL(req.url || "/", `http://${host}`);
+}
+
 const server = http.createServer(async (req, res) => {
   const send = (code, obj) => {
     res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify(obj));
   };
 
-  if (req.method === "GET" && (req.url === "/" || req.url === "/health")) {
+  const url = requestUrl(req);
+  const pathname = url.pathname;
+
+  if (await handleWatchRequest(req, res, url)) return;
+
+  if (req.method === "GET" && (pathname === "/" || pathname === "/health")) {
     const zones = Object.keys(cameraCfg.zones);
+    const watch = watchSummary();
     return send(200, {
       ok: true,
       service: "ezviz-camera-bot",
       build: (process.env.RAILWAY_GIT_COMMIT_SHA || process.env.BUILD_SHA || "unknown").slice(0, 7),
       cloud: cloudReady,
       cameras: zones.length,
+      watch,
       vision: process.env.VISION_ENABLED === "1",
       eventApi: Boolean(process.env.EVENT_API_URL),
       journalDb: true,
     });
   }
 
-  if (req.method === "POST" && req.url === "/event") {
+  if (req.method === "POST" && pathname === "/event") {
     if (!authOk(req)) return send(401, { ok: false, error: "unauthorized" });
     let payload = {};
     try {
@@ -84,7 +97,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method === "POST" && req.url === "/snapshot") {
+  if (req.method === "POST" && pathname === "/snapshot") {
     if (!authOk(req)) return send(401, { ok: false, error: "unauthorized" });
     let payload = {};
     try {
