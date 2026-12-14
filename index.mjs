@@ -9,8 +9,6 @@ import { fileURLToPath } from "url";
 import { loadCameras } from "./lib/cameras.mjs";
 import { ezvizCloudConfigured } from "./lib/ezviz-cloud.mjs";
 import { handleFaceEvent } from "./lib/handle-event.mjs";
-import { startTelegramBot } from "./lib/telegram-bot.mjs";
-import { startCloudWatch } from "./lib/cloud-watch.mjs";
 import { handleWatchRequest, watchSummary } from "./lib/watch-routes.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -119,9 +117,24 @@ const server = http.createServer(async (req, res) => {
   send(404, { ok: false });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, async () => {
   const zones = Object.keys(cameraCfg.zones).join(", ") || "—";
-  console.log(`ezviz-camera-bot :${PORT} · zonalar: ${zones}`);
-  startTelegramBot(cameraCfg);
-  startCloudWatch();
+  console.log(`ezviz-camera-bot :${PORT} · zonalar: ${zones} · ip-watch: ${watchSummary().ipCameras}`);
+  const token = (process.env.BOT_TOKEN || "").trim();
+  if (token) {
+    try {
+      const { startTelegramBot } = await import("./lib/telegram-bot.mjs");
+      startTelegramBot(cameraCfg);
+    } catch (e) {
+      console.error("Telegram bot yuklanmadi:", e.message);
+    }
+  }
+  if (process.env.CLOUD_WATCH_ENABLED === "1") {
+    try {
+      const { startCloudWatch } = await import("./lib/cloud-watch.mjs");
+      startCloudWatch();
+    } catch (e) {
+      console.error("Cloud watch:", e.message);
+    }
+  }
 });
