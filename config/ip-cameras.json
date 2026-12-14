@@ -1,23 +1,30 @@
 {
   "cameras": [
     {
-      "id": "sklad01",
-      "label": "Sklad01 Hikvision",
-      "host": "192.168.110.227",
+      "id": "cam-14",
+      "label": "Kamera 192.168.110.14",
+      "host": "192.168.110.14",
       "channel": 102,
       "enabled": true
     },
     {
-      "id": "term-223",
-      "label": "Terminal .223 (skan kerak)",
-      "host": "192.168.110.223",
+      "id": "cam-22",
+      "label": "Kamera 192.168.110.22",
+      "host": "192.168.110.22",
       "channel": 102,
-      "enabled": false
+      "enabled": true
     },
     {
-      "id": "term-216",
-      "label": "Terminal .216 (skan kerak)",
-      "host": "192.168.110.216",
+      "id": "cam-65",
+      "label": "Kamera 192.168.110.65",
+      "host": "192.168.110.65",
+      "channel": 102,
+      "enabled": true
+    },
+    {
+      "id": "sklad01",
+      "label": "Sklad01 Hikvision",
+      "host": "192.168.110.227",
       "channel": 102,
       "enabled": false
     }
