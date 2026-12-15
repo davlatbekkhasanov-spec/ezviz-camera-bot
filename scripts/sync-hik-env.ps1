@@ -28,5 +28,6 @@ foreach ($k in $map.Keys) {
   $lines = $lines | Where-Object { $_ -notmatch "^\s*$k\s*=" }
   $lines += "$k=$($map[$k])"
 }
-Set-Content -Path $Out -Encoding UTF8 -Value $lines
+$text = ($lines | Where-Object { $_ -ne "" }) -join "`n"
+Set-Content -Path $Out -Encoding UTF8 -Value $text
 Write-Host "OK: $Out yangilandi (HIKVISION_*, PORT=8080)"
