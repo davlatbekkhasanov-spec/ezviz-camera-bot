@@ -9,7 +9,7 @@ import { fileURLToPath } from "url";
 import { loadCameras } from "./lib/cameras.mjs";
 import { ezvizCloudConfigured } from "./lib/ezviz-cloud.mjs";
 import { handleFaceEvent } from "./lib/handle-event.mjs";
-import { refreshWatchCameras } from "./lib/watch-cameras.mjs";
+import { lanWatchMode, refreshWatchCameras } from "./lib/watch-cameras.mjs";
 import { handleWatchRequest, watchSummary } from "./lib/watch-routes.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -119,7 +119,8 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, async () => {
-  if (cloudReady) {
+  const onRailway = Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
+  if (cloudReady && !lanWatchMode() && !(onRailway && process.env.WATCH_CLOUD_ONLY === "0")) {
     refreshWatchCameras().catch((e) => console.warn("watch kameralar:", e.message));
   }
   const zones = Object.keys(cameraCfg.zones).join(", ") || "—";
