@@ -9,6 +9,7 @@ import { fileURLToPath } from "url";
 import { loadCameras } from "./lib/cameras.mjs";
 import { ezvizCloudConfigured } from "./lib/ezviz-cloud.mjs";
 import { handleFaceEvent } from "./lib/handle-event.mjs";
+import { refreshWatchCameras } from "./lib/watch-cameras.mjs";
 import { handleWatchRequest, watchSummary } from "./lib/watch-routes.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -118,8 +119,14 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, async () => {
+  if (cloudReady) {
+    refreshWatchCameras().catch((e) => console.warn("watch kameralar:", e.message));
+  }
   const zones = Object.keys(cameraCfg.zones).join(", ") || "—";
-  console.log(`ezviz-camera-bot :${PORT} · zonalar: ${zones} · ip-watch: ${watchSummary().ipCameras}`);
+  const w = watchSummary();
+  console.log(
+    `ezviz-camera-bot :${PORT} · zonalar: ${zones} · watch: cloud=${w.cloudCameras} lan=${w.ipCameras}`
+  );
   const token = (process.env.BOT_TOKEN || "").trim();
   if (token) {
     try {
