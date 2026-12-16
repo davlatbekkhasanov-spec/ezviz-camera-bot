@@ -1,32 +1,28 @@
 {
   "cameras": [
     {
-      "id": "cam-14",
-      "label": "Kamera 192.168.110.14",
+      "id": "mi-1",
+      "label": "Mi-1",
+      "type": "xiaomi",
       "host": "192.168.110.14",
-      "channel": 102,
+      "ssid": "Skald05 7",
       "enabled": true
     },
     {
-      "id": "cam-22",
-      "label": "Kamera 192.168.110.22",
-      "host": "192.168.110.22",
-      "channel": 102,
+      "id": "mi-2",
+      "label": "Mi-2",
+      "type": "xiaomi",
+      "host": "192.168.110.15",
+      "ssid": "Skald05 7",
       "enabled": true
     },
     {
-      "id": "cam-65",
-      "label": "Kamera 192.168.110.65",
-      "host": "192.168.110.65",
-      "channel": 102,
+      "id": "mi-3",
+      "label": "Mi-3",
+      "type": "xiaomi",
+      "host": "192.168.110.23",
+      "ssid": "Skald05 7",
       "enabled": true
-    },
-    {
-      "id": "sklad01",
-      "label": "Sklad01 Hikvision",
-      "host": "192.168.110.227",
-      "channel": 102,
-      "enabled": false
     }
   ]
 }
