@@ -10,11 +10,37 @@ const ROOT = path.join(__dirname, "..");
 const TOKEN = (process.env.RAILWAY_TOKEN || process.env.RAILWAY_API_TOKEN || "").trim();
 const API = "https://backboard.railway.com/graphql/v2";
 
-const PROJECT = {
-  projectId: "5034d01f-656a-4fa0-b9c3-400cb702a992",
-  environmentId: "bad3f0da-ce42-4eb0-a580-cb5f929d548e",
-  serviceId: "318828b9-6ee0-4893-b09b-abac0e534166",
-};
+const DEFAULT_PROJECT_ID = "3f3b3edd-f135-4f40-a395-e5ea37bd848e";
+const SERVICE_NAME = (process.env.RAILWAY_SERVICE_NAME || "ezviz-camera-bot").trim();
+
+async function findService(projectId, name) {
+  const q = `query($projectId: String!) {
+    project(id: $projectId) {
+      services { edges { node { id name } } }
+    }
+  }`;
+  const data = await gql(q, { projectId });
+  const services = data.project?.services?.edges || [];
+  const hit = services.find((e) => e.node.name === name);
+  return hit?.node?.id || null;
+}
+
+async function findEnvironment(projectId, preferred = "production") {
+  const q = `query($projectId: String!) {
+    project(id: $projectId) {
+      environments { edges { node { id name } } }
+    }
+  }`;
+  const data = await gql(q, { projectId });
+  const envs = (data.project?.environments?.edges || []).map((e) => e.node);
+  const want = preferred.trim().toLowerCase();
+  const hit =
+    envs.find((e) => e.name?.trim().toLowerCase() === want) ||
+    envs.find((e) => e.name?.trim().toLowerCase() === "production") ||
+    envs[0];
+  if (!hit?.id) throw new Error(`environment topilmadi`);
+  return hit.id;
+}
 
 async function gql(query, variables = {}) {
   const res = await fetch(API, {
@@ -46,10 +72,18 @@ async function main() {
   const q = `query($p:String!,$e:String!,$s:String!){
     variables(projectId:$p, environmentId:$e, serviceId:$s)
   }`;
+  const pid = (process.env.RAILWAY_PROJECT_ID || DEFAULT_PROJECT_ID).trim();
+  const environmentId =
+    (process.env.RAILWAY_ENVIRONMENT_ID || "").trim() ||
+    (await findEnvironment(pid, process.env.RAILWAY_ENVIRONMENT || "production"));
+  const serviceId =
+    (process.env.RAILWAY_SERVICE_ID || "").trim() || (await findService(pid, SERVICE_NAME));
+  if (!serviceId) throw new Error(`servis topilmadi: ${SERVICE_NAME}`);
+
   const data = await gql(q, {
-    p: PROJECT.projectId,
-    e: PROJECT.environmentId,
-    s: PROJECT.serviceId,
+    p: pid,
+    e: environmentId,
+    s: serviceId,
   });
   const vars = data.variables || {};
   const keys = Object.keys(vars).length;

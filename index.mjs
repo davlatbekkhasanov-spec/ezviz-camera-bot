@@ -120,7 +120,10 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, async () => {
   const onRailway = Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
-  if (cloudReady && !lanWatchMode() && !(onRailway && process.env.WATCH_CLOUD_ONLY === "0")) {
+  if (
+    lanWatchMode() ||
+    (cloudReady && !(onRailway && process.env.WATCH_CLOUD_ONLY === "0"))
+  ) {
     refreshWatchCameras().catch((e) => console.warn("watch kameralar:", e.message));
   }
   const zones = Object.keys(cameraCfg.zones).join(", ") || "—";

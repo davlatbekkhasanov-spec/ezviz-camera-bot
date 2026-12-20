@@ -11,10 +11,29 @@ if (!TOKEN) {
 
 const API = "https://backboard.railway.com/graphql/v2";
 
-const FACE_PROJECT = {
-  projectId: "5034d01f-656a-4fa0-b9c3-400cb702a992",
-  environmentId: "bad3f0da-ce42-4eb0-a580-cb5f929d548e",
-};
+/** Kora Kuz / ezviz-camera-bot (not face-id project). */
+const DEFAULT_PROJECT_ID = "3f3b3edd-f135-4f40-a395-e5ea37bd848e";
+
+function projectId() {
+  return (process.env.RAILWAY_PROJECT_ID || DEFAULT_PROJECT_ID).trim();
+}
+
+async function findEnvironment(projectId, preferred = "production") {
+  const q = `query($projectId: String!) {
+    project(id: $projectId) {
+      environments { edges { node { id name } } }
+    }
+  }`;
+  const data = await gql(q, { projectId });
+  const envs = (data.project?.environments?.edges || []).map((e) => e.node);
+  const want = preferred.trim().toLowerCase();
+  const hit =
+    envs.find((e) => e.name?.trim().toLowerCase() === want) ||
+    envs.find((e) => e.name?.trim().toLowerCase() === "production") ||
+    envs[0];
+  if (!hit?.id) throw new Error(`environment topilmadi (project ${projectId})`);
+  return hit.id;
+}
 
 const BOT_TOKEN = (process.env.BOT_TOKEN || "").trim();
 const BRIDGE_SECRET = (process.env.BRIDGE_SECRET || "dalion_ezviz_2026_kuchli_kalit").trim();
@@ -101,13 +120,17 @@ async function main() {
     console.log("Railway token OK");
   }
 
-  const { projectId, environmentId } = FACE_PROJECT;
-  let serviceId = await findService(projectId, SERVICE_NAME);
+  const pid = projectId();
+  const environmentId =
+    (process.env.RAILWAY_ENVIRONMENT_ID || "").trim() ||
+    (await findEnvironment(pid, process.env.RAILWAY_ENVIRONMENT || "production"));
+  let serviceId =
+    (process.env.RAILWAY_SERVICE_ID || "").trim() || (await findService(pid, SERVICE_NAME));
 
   if (!serviceId) {
     console.log("Yangi servis:", SERVICE_NAME);
     try {
-      const svc = await createService(projectId, SERVICE_NAME);
+      const svc = await createService(pid, SERVICE_NAME);
       serviceId = svc.id;
       console.log("serviceCreate:", serviceId);
     } catch (e) {
@@ -115,7 +138,7 @@ async function main() {
       const q = `mutation($input: ServiceCreateInput!) {
         serviceCreate(input: $input) { id name }
       }`;
-      const data = await gql(q, { input: { projectId, name: SERVICE_NAME } });
+      const data = await gql(q, { input: { projectId: pid, name: SERVICE_NAME } });
       serviceId = data.serviceCreate.id;
     }
   } else {
@@ -158,7 +181,7 @@ async function main() {
     (process.env.EZVIZ_API_BASE || "https://isgpopen.ezvizlife.com/api/lapp").trim();
 
   if (!deployOnly) {
-    await upsertVariables({ projectId, environmentId, serviceId, variables: vars });
+    await upsertVariables({ projectId: pid, environmentId, serviceId, variables: vars });
     console.log("Env yangilandi");
   } else {
     console.log("Deploy-only: env o'zgartirilmadi");
